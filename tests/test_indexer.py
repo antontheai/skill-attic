@@ -124,3 +124,95 @@ def test_scan_nested_skills(tmp_path: Path):
     (nested / "SKILL.md").write_text("---\nname: deep-skill\n---\nBody.\n")
     records = scan_skills(tmp_path / "skills")
     assert any(r.name == "deep-skill" for r in records)
+
+
+# ---------------------------------------------------------------------------
+# assign_tiers
+# ---------------------------------------------------------------------------
+
+
+from skill_attic.indexer import assign_tiers
+from skill_attic.schemas import ScoreData
+
+
+def _sd(name: str, score: float) -> ScoreData:
+    """Helper: minimal ScoreData for tier testing."""
+    return ScoreData(
+        skill=name,
+        score=score,
+        recency_score=score,
+        frequency_score=score,
+        loads_30d=0,
+        last_used=None,
+    )
+
+
+def test_assign_tiers_empty():
+    """No skills → all tiers empty."""
+    result = assign_tiers({})
+    assert result.hot == []
+    assert result.warm == []
+    assert result.cold == []
+
+
+def test_assign_tiers_hot_limit_10():
+    """At most 10 skills in hot, all must score > 0.30."""
+    scores = {f"skill-{i}": _sd(f"skill-{i}", 0.95 - i * 0.05) for i in range(20)}
+    result = assign_tiers(scores)
+    assert len(result.hot) <= 10
+    for name in result.hot:
+        assert scores[name].score > 0.30
+
+
+def test_assign_tiers_warm_limit_30():
+    """At most 30 skills in warm (next after hot), all must score > 0.05."""
+    # 50 skills with evenly spaced scores [0.49, 0.48, ..., 0.00]
+    scores = {f"skill-{i}": _sd(f"skill-{i}", round(0.49 - i * 0.01, 2)) for i in range(50)}
+    result = assign_tiers(scores)
+    assert len(result.warm) <= 30
+    for name in result.warm:
+        assert scores[name].score > 0.05
+
+
+def test_assign_tiers_threshold_enforcement():
+    """Skills below threshold fall to cold even if fewer than 10/30 exist."""
+    scores = {
+        "high": _sd("high", 0.50),    # hot
+        "mid": _sd("mid", 0.20),       # warm (> 0.05, but not > 0.30 → warm)
+        "low": _sd("low", 0.03),       # cold (< 0.05)
+        "zero": _sd("zero", 0.0),      # cold
+    }
+    result = assign_tiers(scores)
+    assert "high" in result.hot
+    assert "mid" in result.warm
+    assert "low" in result.cold
+    assert "zero" in result.cold
+
+
+def test_assign_tiers_all_cold():
+    """All skills with score=0 → everything in cold."""
+    scores = {f"s{i}": _sd(f"s{i}", 0.0) for i in range(5)}
+    result = assign_tiers(scores)
+    assert result.hot == []
+    assert result.warm == []
+    assert len(result.cold) == 5
+
+
+def test_assign_tiers_all_skills_accounted_for():
+    """Every skill ends up in exactly one tier."""
+    scores = {f"skill-{i}": _sd(f"skill-{i}", i * 0.01) for i in range(60)}
+    result = assign_tiers(scores)
+    all_assigned = set(result.hot) | set(result.warm) | set(result.cold)
+    assert all_assigned == set(scores.keys())
+    # No duplicates
+    total = len(result.hot) + len(result.warm) + len(result.cold)
+    assert total == len(scores)
+
+
+def test_assign_tiers_exactly_10_above_threshold():
+    """Exactly 10 skills scoring > 0.30 → all 10 in hot."""
+    scores = {f"skill-{i}": _sd(f"skill-{i}", 0.31 + i * 0.01) for i in range(10)}
+    result = assign_tiers(scores)
+    assert len(result.hot) == 10
+    assert result.warm == []
+    assert result.cold == []
