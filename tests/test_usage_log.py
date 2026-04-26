@@ -4,12 +4,8 @@ from __future__ import annotations
 
 import json
 import threading
-from pathlib import Path
-
-import pytest
 
 from skill_attic.core import log_event, read_usage_log
-
 
 # ---------------------------------------------------------------------------
 # Basic append

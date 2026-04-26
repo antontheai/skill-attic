@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 from datetime import date
 from typing import Literal
 
-
 TierName = Literal["hot", "warm", "cold"]
 EventType = Literal["load", "inject", "error", "disable"]
 

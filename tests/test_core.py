@@ -2,14 +2,7 @@
 
 from __future__ import annotations
 
-import os
-import tomllib
-from pathlib import Path
-
-import pytest
-
-from skill_attic.core import get_agent_name, get_state_dir, load_config, get_agent_dir
-
+from skill_attic.core import get_agent_dir, get_agent_name, get_state_dir, load_config
 
 # ---------------------------------------------------------------------------
 # get_state_dir

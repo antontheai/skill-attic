@@ -5,9 +5,9 @@ from __future__ import annotations
 import json
 import os
 import socket
-import tomllib
 import threading
-from datetime import datetime, timezone
+import tomllib
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -85,7 +85,7 @@ def log_event(
     log_path = agent_dir / "usage.jsonl"
 
     record: dict[str, Any] = {
-        "ts": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "ts": datetime.now(UTC).isoformat(timespec="seconds").replace("+00:00", "Z"),
         "event": event,
         "skill": skill,
         "result": result,

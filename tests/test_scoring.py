@@ -3,13 +3,10 @@
 from __future__ import annotations
 
 import math
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, timedelta
 
-import pytest
-
-from skill_attic.schemas import SkillRecord, ScoreData
-from skill_attic.scoring import compute_scores, recency_score, frequency_score
-
+from skill_attic.schemas import SkillRecord
+from skill_attic.scoring import compute_scores, frequency_score, recency_score
 
 TODAY = date(2026, 4, 25)
 
@@ -177,10 +174,11 @@ def test_compute_scores_custom_weights():
 def test_compute_scores_ignores_non_load_events():
     """Only 'load' events count toward loads_30d."""
     skills = [_make_skill("mixed-skill")]
+    ts = f"{TODAY.isoformat()}T12:00:00Z"
     events = (
         _make_events("mixed-skill", n=5, days_ago=0)  # loads
-        + [{"ts": f"{TODAY.isoformat()}T12:00:00Z", "event": "inject", "skill": "mixed-skill", "result": "ok"}] * 10
-        + [{"ts": f"{TODAY.isoformat()}T12:00:00Z", "event": "error", "skill": "mixed-skill", "result": "err"}] * 3
+        + [{"ts": ts, "event": "inject", "skill": "mixed-skill", "result": "ok"}] * 10
+        + [{"ts": ts, "event": "error", "skill": "mixed-skill", "result": "err"}] * 3
     )
     scores = compute_scores(events, skills, today=TODAY)
     assert scores["mixed-skill"].loads_30d == 5

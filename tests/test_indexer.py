@@ -2,15 +2,13 @@
 
 from __future__ import annotations
 
-import json
+from datetime import date
 from pathlib import Path
-from datetime import date, timedelta
 
 import pytest
 
-from skill_attic.indexer import scan_skills
-from skill_attic.schemas import SkillRecord
-
+from skill_attic.indexer import assign_tiers, scan_skills
+from skill_attic.schemas import ScoreData
 
 # ---------------------------------------------------------------------------
 # Fixtures: synthetic skills directory
@@ -129,10 +127,6 @@ def test_scan_nested_skills(tmp_path: Path):
 # ---------------------------------------------------------------------------
 # assign_tiers
 # ---------------------------------------------------------------------------
-
-
-from skill_attic.indexer import assign_tiers
-from skill_attic.schemas import ScoreData
 
 
 def _sd(name: str, score: float) -> ScoreData:

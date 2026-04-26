@@ -171,7 +171,9 @@ def restore(skill_name: str, agent: str | None) -> None:
 
 @cli.command()
 @_AGENT_OPTION
-@click.option("--days", default=30, show_default=True, metavar="N", help="Reporting window in days.")
+@click.option(
+    "--days", default=30, show_default=True, metavar="N", help="Reporting window in days."
+)
 def stats(agent: str | None, days: int) -> None:
     """Print usage report: top N skills, stale list, total loads, by-tag breakdown."""
     click.echo("not implemented yet")
