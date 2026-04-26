@@ -15,7 +15,7 @@ Cold-start: new skills (last_modified ≤ 7 days ago, zero loads) → score = 0.
 from __future__ import annotations
 
 import math
-from datetime import date, timedelta
+from datetime import UTC, date, timedelta
 from typing import Any
 
 from skill_attic.schemas import ScoreData, SkillRecord
@@ -59,7 +59,9 @@ def compute_scores(
         Must sum to 1.0 (not enforced — caller's responsibility).
     """
     if today is None:
-        today = date.today()
+        from datetime import datetime
+
+        today = datetime.now(UTC).date()
 
     window_start = today - timedelta(days=30)
 
@@ -116,7 +118,7 @@ def compute_scores(
             days_since = (today - last_used).days
             r_score = recency_score(days_since)
             f_score = frequency_score(loads_30d)
-            score = recency_weight * r_score + frequency_weight * f_score
+            score = min(recency_weight * r_score + frequency_weight * f_score, 1.0)
 
         result[name] = ScoreData(
             skill=name,
